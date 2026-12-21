@@ -90,6 +90,14 @@ Skills are MIT licensed unless a skill's frontmatter says otherwise. By contribu
 
 Never report a security problem in a public issue, pull request or discussion. Open this repository's **Security** tab and choose **Report a vulnerability** instead. That includes a skill that tells an agent to run something destructive or send data somewhere.
 
+## Releasing
+
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new
+   `## [X.Y.Z] - YYYY-MM-DD` heading.
+2. Merge to `main`, then tag that commit `vX.Y.Z` and push the tag.
+3. The `Release` workflow creates the GitHub Release from that changelog
+   section. It fails if the section is missing.
+
 ## More
 
 - AgentSkillsPro [contributing guide](https://github.com/agentskillspro/.github/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/agentskillspro/.github/blob/main/CODE_OF_CONDUCT.md)

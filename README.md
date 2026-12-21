@@ -1,5 +1,8 @@
 # skillterm community registry
 
+[![CI](https://github.com/agentskillspro/skillterm-registry/actions/workflows/registry.yml/badge.svg)](https://github.com/agentskillspro/skillterm-registry/actions/workflows/registry.yml)
+[![License](https://img.shields.io/github/license/agentskillspro/skillterm-registry)](LICENSE)
+
 **Ready-made Agent Skills that make your coding agent fluent in popular CLIs.** Free, open, no account needed.
 
 Each skill is a `SKILL.md` (plus optional `references/`) that agents like Claude Code and Codex load automatically when you work with that tool, so they use the real flags instead of guessing.
