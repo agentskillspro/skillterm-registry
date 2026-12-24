@@ -15,9 +15,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import yaml
 
@@ -46,6 +48,20 @@ def files_of(skill_dir: Path) -> list[Path]:
     return sorted(p for p in skill_dir.rglob("*") if p.is_file() or p.is_symlink())
 
 
+def validate_links(source: str, text: str, files: set[str]) -> list[str]:
+    problems = []
+    for link in re.findall(r"\]\(\s*<?([^\s()<>?#]+)", text):
+        if link.lower().startswith(("http://", "https://", "mailto:", "//")):
+            continue
+        # Resolve Markdown paths against the files in the skill, without probing outside it.
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(link)))
+        if target == ".." or target.startswith(("../", "/")):
+            problems.append(f"{source} links outside the skill: {link}")
+        elif target not in files:
+            problems.append(f"{source} links to missing file {link}")
+    return problems
+
+
 def validate_skill(skill_dir: Path) -> list[str]:
     problems: list[str] = []
     name = skill_dir.name
@@ -55,8 +71,10 @@ def validate_skill(skill_dir: Path) -> list[str]:
     if not skill_md.is_file():
         return problems + ["missing SKILL.md"]
     files = files_of(skill_dir)
+    paths = {f.relative_to(skill_dir).as_posix() for f in files if not f.is_symlink()}
     if len(files) > MAX_FILES:
         problems.append(f"too many files ({len(files)} > {MAX_FILES})")
+    text = None
     for f in files:
         rel = f.relative_to(skill_dir).as_posix()
         if f.is_symlink():
@@ -67,10 +85,16 @@ def validate_skill(skill_dir: Path) -> list[str]:
         if f.stat().st_size > MAX_FILE_BYTES:
             problems.append(f"{rel}: larger than {MAX_FILE_BYTES // 1024} KB")
         try:
-            f.read_text(encoding="utf-8")
+            content = f.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             problems.append(f"{rel}: not UTF-8 text")
-    text = skill_md.read_text(encoding="utf-8")
+            continue
+        if f == skill_md:
+            text = content
+        if f == skill_md or REF_RE.match(rel):
+            problems.extend(validate_links(rel, content, paths))
+    if text is None:
+        return problems
     try:
         meta = frontmatter(text)
     except (ValueError, yaml.YAMLError) as e:
@@ -85,9 +109,6 @@ def validate_skill(skill_dir: Path) -> list[str]:
     lines = text.count("\n") + 1
     if lines > MAX_SKILL_LINES + 50:
         problems.append(f"SKILL.md is {lines} lines; move detail into references/ (aim for under {MAX_SKILL_LINES})")
-    for link in re.findall(r"\]\((references/[^)#\s]+)", text):
-        if not (skill_dir / link).is_file():
-            problems.append(f"SKILL.md links to missing file {link}")
     return problems
 
 
