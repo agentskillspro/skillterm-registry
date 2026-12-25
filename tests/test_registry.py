@@ -1,0 +1,46 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.registry import validate_skill
+
+
+class SkillLinkTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.skill = Path(temp.name) / "demo"
+        (self.skill / "references").mkdir(parents=True)
+        self.write_skill("")
+
+    def write_skill(self, body):
+        (self.skill / "SKILL.md").write_text(
+            "---\nname: demo\ndescription: Test skill\n---\n" + body, encoding="utf-8"
+        )
+
+    def test_missing_dot_relative_link(self):
+        self.write_skill("[Options](./references/missing.md)")
+        self.assertEqual(validate_skill(self.skill), ["SKILL.md links to missing file ./references/missing.md"])
+
+    def test_missing_reference_with_a_fragment(self):
+        self.write_skill("[Options](references/options.md#flags)")
+        self.assertEqual(validate_skill(self.skill), ["SKILL.md links to missing file references/options.md"])
+
+    def test_missing_sibling_names_the_source(self):
+        page = self.skill / "references/a.md"
+        page.write_text("[Other](other.md)", encoding="utf-8")
+        self.assertEqual(validate_skill(self.skill), ["references/a.md links to missing file other.md"])
+
+    def test_existing_file_outside_the_skill(self):
+        (self.skill.parent / "README.md").write_text("Outside", encoding="utf-8")
+        page = self.skill / "references/a.md"
+        page.write_text("[Readme](../../README.md)", encoding="utf-8")
+        self.assertEqual(validate_skill(self.skill), ["references/a.md links outside the skill: ../../README.md"])
+
+    def test_local_links_anchors_and_external_links(self):
+        self.write_skill("[A](./references/a.md#intro) [Home](#top) [Docs](https://example.org)")
+        (self.skill / "references/a.md").write_text(
+            "[B](other.md) [Skill](../SKILL.md) [Help](mailto:help@example.org)", encoding="utf-8"
+        )
+        (self.skill / "references/other.md").write_text("[Site](http://example.org)", encoding="utf-8")
+        self.assertEqual(validate_skill(self.skill), [])
