@@ -29,6 +29,7 @@ description: |
   DuckDB CLI (duckdb 1.x) for querying CSV, Parquet and JSON files with SQL ... Use when the user wants to ... Triggers on: duckdb, query a CSV with SQL, parquet, ...
 metadata:
   version: "1.0.0"
+  tool: duckdb
   tool-version: "1.1"
   generated: "2026-12-14"
   generator: "skillterm 0.1.0"
@@ -41,7 +42,20 @@ metadata:
 ```
 
 - Required: `name` and `description` (at most 1,024 characters). The description says what the tool is, what the skill helps with, **when to use it**, and the words that should trigger it. Look at `skills/jq/SKILL.md` for the pattern.
-- Recommended, under `metadata`: `version` (of the skill; bump it when you change the skill), `tool-version` (the CLI version you checked against), `generated`, `generator` (if you used `skillterm generate`), `argument-hint` and `tags`. `index.json` picks these up.
+- Recommended, under `metadata`: `version` (of the skill; bump it when you change the skill), `tool-version` (the CLI version you checked against), `generated`, `generator` (if you used `skillterm generate`), `argument-hint` and `tags`.
+
+#### What reaches the index?
+
+The [index builder](scripts/registry.py) publishes these fields from `metadata` in each `index.json` entry:
+
+| Field | If omitted |
+| --- | --- |
+| `version` | Top-level `version`, then `"1.0.0"` |
+| `tool` | Skill folder name. Set `metadata.tool` when the CLI or product has a different name. |
+| `tags` | Top-level `tags`, then an empty list |
+| `author`, `license` | The corresponding top-level field, if present. Otherwise the builder omits that field. |
+
+The builder also records the skill name, description, directory path and file list. `tool-version`, `generated`, `generator` and `argument-hint` stay in `SKILL.md`. For example, the DuckDB entry above publishes skill version `1.0.0`. Readers can find the tested CLI version `1.1` in the skill’s frontmatter.
 
 ### 3. Write it
 
