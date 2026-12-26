@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The validator reports reference files that SKILL.md never links to (#17).
 - Twelve seed skills for popular CLIs: aws, curl, docker, ffmpeg, gh, git, jq,
   kubectl, rsync, stripe, tar and terraform.
 - A validator and index builder (`scripts/registry.py`); CI rebuilds
