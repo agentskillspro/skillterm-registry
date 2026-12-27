@@ -43,7 +43,7 @@ metadata:
 ```
 
 - Required: `name` and `description` (at most 1,024 characters). The description says what the tool is, what the skill helps with, **when to use it**, and the words that should trigger it. Look at `skills/jq/SKILL.md` for the pattern.
-- Recommended, under `metadata`: `version` (of the skill; bump it when you change the skill), `tool-version` (the CLI version you checked against), `generated`, `generator` (if you used `skillterm generate`), `argument-hint` and `tags`.
+- Recommended, under `metadata`: `version` (of the skill; bump it when you change the skill) as a quoted `MAJOR.MINOR.PATCH` string (for example, `version: "1.0.0"`). A top-level `version` is also accepted and follows the same format. Either field may be omitted. Also recommended: `tool-version` (the CLI version you checked against), `generated`, `generator` (if you used `skillterm generate`), `argument-hint` and `tags`.
 
 #### What reaches the index?
 

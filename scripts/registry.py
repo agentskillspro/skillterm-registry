@@ -30,6 +30,7 @@ REF_RE = re.compile(r"^references/[a-z0-9_-]+\.md$")
 MAX_FILES = 20
 MAX_FILE_BYTES = 256 * 1024
 MAX_SKILL_LINES = 500
+VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 def frontmatter(text: str) -> dict:
@@ -42,6 +43,23 @@ def frontmatter(text: str) -> dict:
     if not isinstance(data, dict):
         raise ValueError("frontmatter must be a YAML mapping")
     return data
+
+
+def version_nodes(text: str) -> dict[str, yaml.Node]:
+    """Return supported version YAML nodes, preserving quote style."""
+    end = text.find("\n---", 3)
+    root = yaml.compose(text[3:end])
+    if not isinstance(root, yaml.MappingNode):
+        return {}
+    nodes = {}
+    for key_node, value_node in root.value:
+        if key_node.value == "version":
+            nodes["version"] = value_node
+        elif key_node.value == "metadata" and isinstance(value_node, yaml.MappingNode):
+            for metadata_key, metadata_value in value_node.value:
+                if metadata_key.value == "version":
+                    nodes["metadata.version"] = metadata_value
+    return nodes
 
 
 def files_of(skill_dir: Path) -> list[Path]:
@@ -113,6 +131,9 @@ def validate_skill(skill_dir: Path) -> list[str]:
         problems.append("frontmatter description is required")
     elif len(desc) > 1024:
         problems.append(f"description is {len(desc)} characters (max 1024)")
+    for field, node in version_nodes(text).items():
+        if not isinstance(node, yaml.ScalarNode) or node.style not in ("'", '\"') or not VERSION_RE.fullmatch(str(node.value)):
+            problems.append(f"frontmatter {field} must be a quoted MAJOR.MINOR.PATCH string")
     lines = text.count("\n") + 1
     if lines > MAX_SKILL_LINES + 50:
         problems.append(f"SKILL.md is {lines} lines; move detail into references/ (aim for under {MAX_SKILL_LINES})")

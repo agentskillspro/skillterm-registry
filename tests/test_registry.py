@@ -63,3 +63,40 @@ class SkillLinkTests(unittest.TestCase):
         )
         (self.skill / "references/other.md").write_text("[Site](http://example.org)", encoding="utf-8")
         self.assertEqual(validate_skill(self.skill), [])
+
+
+class SkillVersionTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.skill = Path(temp.name) / "demo"
+        self.skill.mkdir()
+
+    def validate_with(self, version_fields):
+        (self.skill / "SKILL.md").write_text(
+            "---\nname: demo\ndescription: Test skill\n" + version_fields + "---\n",
+            encoding="utf-8",
+        )
+        return validate_skill(self.skill)
+
+    def test_missing_version_is_valid(self):
+        self.assertEqual(self.validate_with(""), [])
+
+    def test_quoted_metadata_version_is_valid(self):
+        self.assertEqual(self.validate_with('metadata:\n  version: "1.10.0"\n'), [])
+
+    def test_unquoted_short_metadata_version_is_invalid(self):
+        self.assertEqual(
+            self.validate_with("metadata:\n  version: 1.10\n"),
+            ["frontmatter metadata.version must be a quoted MAJOR.MINOR.PATCH string"],
+        )
+
+    def test_top_level_version_uses_same_validation(self):
+        self.assertEqual(
+            self.validate_with('version: "1.2.3"\n'),
+            [],
+        )
+        self.assertEqual(
+            self.validate_with("version: 1.2.3\n"),
+            ["frontmatter version must be a quoted MAJOR.MINOR.PATCH string"],
+        )

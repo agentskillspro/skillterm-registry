@@ -19,5 +19,6 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - index.json and CONTRIBUTING.md agree on which metadata fields are published (#18).
 - The validator checks ./references/ links and links between reference files (#16).
+- The validator rejects unquoted or non-SemVer skill versions, which YAML could turn into the wrong number (#14).
 
 [Unreleased]: https://github.com/agentskillspro/skillterm-registry/commits/main
