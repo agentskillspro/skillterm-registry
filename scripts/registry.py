@@ -50,6 +50,7 @@ def files_of(skill_dir: Path) -> list[Path]:
 
 def validate_links(source: str, text: str, files: set[str]) -> list[str]:
     problems = []
+    linked = set()
     for link in re.findall(r"\]\(\s*<?([^\s()<>?#]+)", text):
         if link.lower().startswith(("http://", "https://", "mailto:", "//")):
             continue
@@ -59,6 +60,12 @@ def validate_links(source: str, text: str, files: set[str]) -> list[str]:
             problems.append(f"{source} links outside the skill: {link}")
         elif target not in files:
             problems.append(f"{source} links to missing file {link}")
+        else:
+            linked.add(target)
+    if source == "SKILL.md":
+        for path in sorted(files - linked):
+            if REF_RE.match(path):
+                problems.append(f"{path} is not linked from SKILL.md")
     return problems
 
 

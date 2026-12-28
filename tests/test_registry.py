@@ -26,19 +26,38 @@ class SkillLinkTests(unittest.TestCase):
         self.write_skill("[Options](references/options.md#flags)")
         self.assertEqual(validate_skill(self.skill), ["SKILL.md links to missing file references/options.md"])
 
+    def test_unlinked_reference(self):
+        (self.skill / "references/extra.md").write_text("Unused", encoding="utf-8")
+        self.assertEqual(validate_skill(self.skill), ["references/extra.md is not linked from SKILL.md"])
+
+    def test_reference_link_with_a_fragment(self):
+        self.write_skill("[A](references/a.md#x)")
+        (self.skill / "references/a.md").write_text("# X", encoding="utf-8")
+        self.assertEqual(validate_skill(self.skill), [])
+
+    def test_sibling_link_does_not_replace_a_skill_link(self):
+        self.write_skill("[A](references/a.md)")
+        (self.skill / "references/a.md").write_text("[Extra](extra.md)", encoding="utf-8")
+        (self.skill / "references/extra.md").write_text("Extra", encoding="utf-8")
+        self.assertEqual(validate_skill(self.skill), ["references/extra.md is not linked from SKILL.md"])
+
     def test_missing_sibling_names_the_source(self):
+        self.write_skill("[A](references/a.md)")
         page = self.skill / "references/a.md"
         page.write_text("[Other](other.md)", encoding="utf-8")
         self.assertEqual(validate_skill(self.skill), ["references/a.md links to missing file other.md"])
 
     def test_existing_file_outside_the_skill(self):
+        self.write_skill("[A](references/a.md)")
         (self.skill.parent / "README.md").write_text("Outside", encoding="utf-8")
         page = self.skill / "references/a.md"
         page.write_text("[Readme](../../README.md)", encoding="utf-8")
         self.assertEqual(validate_skill(self.skill), ["references/a.md links outside the skill: ../../README.md"])
 
     def test_local_links_anchors_and_external_links(self):
-        self.write_skill("[A](./references/a.md#intro) [Home](#top) [Docs](https://example.org)")
+        self.write_skill(
+            "[A](./references/a.md#intro) [B](references/other.md) [Home](#top) [Docs](https://example.org)"
+        )
         (self.skill / "references/a.md").write_text(
             "[B](other.md) [Skill](../SKILL.md) [Help](mailto:help@example.org)", encoding="utf-8"
         )

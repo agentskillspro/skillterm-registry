@@ -19,6 +19,7 @@ skills/
 - `<name>` is the command's name, in lowercase letters, digits, `-`, `_` or `.` (for example `duckdb`, `helm`). It must equal the frontmatter `name`.
 - Only `SKILL.md` and `references/<topic>.md` are allowed (topic names: lowercase letters, digits, `-`, `_`). At most 20 files, each UTF-8 text under 256 KB. No symlinks.
 - Every link from `SKILL.md` into `references/` must point at a file that exists.
+- Every file in `references/` must be linked from `SKILL.md`.
 
 ### 2. Frontmatter
 
